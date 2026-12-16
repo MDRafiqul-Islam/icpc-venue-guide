@@ -37,6 +37,7 @@ h1{margin:0 0 4px;font:600 22px/1.2 var(--sans)}
 #bar div{flex:1;min-width:0}
 #bar b{display:block;font:600 14px/1.3 var(--sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #bar small{display:block;color:var(--mute);font:400 12px/1.3 var(--sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bar button[aria-pressed=false]{opacity:.65}
 #bar button{background:none;border:1px solid var(--line);border-radius:8px;color:var(--text);padding:8px 12px;font:500 13px/1 var(--sans);cursor:pointer}
 #cap{position:absolute;left:10px;right:10px;bottom:10px;z-index:5;max-width:640px;margin:0 auto;padding:12px 14px;background:rgba(14,23,38,.9);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(6px)}
 .prog{display:flex;gap:5px;margin-bottom:8px}
@@ -75,7 +76,7 @@ h1{margin:0 0 4px;font:600 22px/1.2 var(--sans)}
   </div>
   <div id="guide">
   <div id="viewer"></div>
-  <div id="bar"><div><b id="bt"></b><small id="bs"></small></div><button id="change">Back</button></div>
+  <div id="bar"><div><b id="bt"></b><small id="bs"></small></div><button id="lbl" aria-pressed="true">Labels: On</button><button id="change">Back</button></div>
   <div id="lift"><div class="box"><div class="n">▲</div></div><div class="fl" id="lfl">1</div><div class="tx" id="ltx"></div></div>
   <div id="cap"></div>
 </div>
@@ -145,12 +146,12 @@ list.addEventListener('click',pick);
 list.addEventListener('keydown',function(e){if(e.key==='Enter')pick(e);});
 
 /* ---------- viewer: three floor models in iframes, driven by postMessage ---------- */
-var FR={},ready={},queue={},waiters={},wid=0;
+var labelsOn=true,FR={},ready={},queue={},waiters={},wid=0;
 var SRC={1:'l1.html?embed',5:'l5.html?embed',12:'l12.html?embed'};
 function frameFor(l){
   if(FR[l])return FR[l];
   var f=document.createElement('iframe');f.title='Level '+l+' model';f.src=SRC[l];
-  $('viewer').appendChild(f);FR[l]=f;ready[l]=false;queue[l]=[];return f;
+  $('viewer').appendChild(f);FR[l]=f;ready[l]=false;queue[l]=[{cmd:'labels',on:labelsOn}];return f;
 }
 window.addEventListener('message',function(e){
   var d=e.data;if(!d)return;
@@ -208,6 +209,7 @@ function openGuide(o){
   play();
 }
 function openTeam(r){openGuide(r);}
+$('lbl').onclick=function(){labelsOn=!labelsOn;this.setAttribute('aria-pressed',String(labelsOn));this.textContent='Labels: '+(labelsOn?'On':'Off');Object.keys(FR).forEach(function(l){send(+l,{cmd:'labels',on:labelsOn});});};
 $('change').onclick=function(){run++;send(1,{cmd:'stop'});send(5,{cmd:'stop'});send(12,{cmd:'stop'});$('lift').classList.remove('on');$('guide').style.display='none';$('find').style.display='block';};
 })();
 </script>

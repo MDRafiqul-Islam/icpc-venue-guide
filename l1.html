@@ -14,7 +14,7 @@
 html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font-family:var(--sans)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-<style>html.embed #title,html.embed #legend,html.embed #dock,html.embed #hint,html.embed #info,html.embed #results{display:none!important}html.embed .lab{pointer-events:none!important}</style>
+<style>html.embed #title,html.embed #legend,html.embed #dock,html.embed #hint,html.embed #info,html.embed #results{display:none!important}html.embed .lab{pointer-events:none!important}html.nolabels .lab{display:none!important}</style>
 <script>if(/[?&]embed/.test(location.search))document.documentElement.classList.add("embed");</script>
 </head>
 <body>
@@ -540,6 +540,7 @@ window.addEventListener('message',function(e){
   var m=e.data;if(!m||!m.cmd)return;
   if(m.cmd==='clear'){clearRoute();if(WK.on)fpOff();WK.on=false;controls.enabled=true;}
   else if(m.cmd==='walk'){var rw=buildRoute(m);if(rw)startWalk(rw,m);}
+  else if(m.cmd==='labels'){document.documentElement.classList.toggle('nolabels',!m.on);}
   else if(m.cmd==='pause'){WK.paused=true;}
   else if(m.cmd==='resume'){WK.paused=false;}
   else if(m.cmd==='stop'){if(WK.on)fpOff();WK.on=false;controls.enabled=true;}

@@ -43,6 +43,9 @@ h1{margin:0 0 4px;font:600 22px/1.2 var(--sans)}
 .prog{display:flex;gap:5px;margin-bottom:8px}
 .prog i{flex:1;height:4px;border-radius:2px;background:var(--line)}
 .prog i.on{background:var(--accent)}
+#showcap{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:5;display:none;background:rgba(14,23,38,.9);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:12px 18px;font:500 14px/1 var(--sans);cursor:pointer}
+#guide.nocap #cap{display:none}
+#guide.nocap #showcap{display:block}
 #cap .lv{display:inline-block;padding:2px 9px;border-radius:999px;background:rgba(242,193,78,.15);color:var(--gold);font:600 11px/1.7 var(--sans)}
 #cap h2{margin:6px 0 4px;font:600 16px/1.3 var(--sans)}
 #cap p{margin:0;color:var(--text);font:400 14px/1.5 var(--sans)}
@@ -79,6 +82,7 @@ h1{margin:0 0 4px;font:600 22px/1.2 var(--sans)}
   <div id="bar"><div><b id="bt"></b><small id="bs"></small></div><button id="lbl" aria-pressed="true">Labels: On</button><button id="change">Back</button></div>
   <div id="lift"><div class="box"><div class="n">▲</div></div><div class="fl" id="lfl">1</div><div class="tx" id="ltx"></div></div>
   <div id="cap"></div>
+  <button id="showcap">Show directions</button>
 </div>
 </div>
 <script src="teams.js"></script>
@@ -171,10 +175,11 @@ function caption(i,lvl,title,text,big,done){
   var h='<div class="prog">'+[0,1,2].map(function(n){return '<i class="'+(n<=i?'on':'')+'"></i>';}).join('')+'</div>';
   h+='<span class="lv">Level '+lvl+'</span><h2>'+esc(title)+'</h2><p>'+text+'</p>';
   if(big)h+='<div class="big">'+big+'</div>';
-  h+='<div class="ctl"><button id="pp">'+(paused?'Play':'Pause')+'</button><button id="rp" class="'+(done?'pri':'')+'">Replay</button></div>';
+  h+='<div class="ctl"><button id="pp">'+(paused?'Play':'Pause')+'</button><button id="rp" class="'+(done?'pri':'')+'">Replay</button><button id="hc">Hide</button></div>';
   $('cap').innerHTML=h;
   $('pp').onclick=function(){paused=!paused;$('pp').textContent=paused?'Play':'Pause';send(curLevel,{cmd:paused?'pause':'resume'});};
   $('rp').onclick=function(){play();};
+  $('hc').onclick=function(){$('guide').classList.add('nocap');};
 }
 function ride(from,to,lf){
   var L=$('lift'),n=to;L.classList.add('on');
@@ -209,6 +214,7 @@ function openGuide(o){
   play();
 }
 function openTeam(r){openGuide(r);}
+$('showcap').onclick=function(){$('guide').classList.remove('nocap');};
 $('lbl').onclick=function(){labelsOn=!labelsOn;this.setAttribute('aria-pressed',String(labelsOn));this.textContent='Labels: '+(labelsOn?'On':'Off');Object.keys(FR).forEach(function(l){send(+l,{cmd:'labels',on:labelsOn});});};
 $('change').onclick=function(){run++;send(1,{cmd:'stop'});send(5,{cmd:'stop'});send(12,{cmd:'stop'});$('lift').classList.remove('on');$('guide').style.display='none';$('find').style.display='block';};
 })();

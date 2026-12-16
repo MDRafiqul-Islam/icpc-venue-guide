@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Find your lab · live 3D directions</title>
+<meta name="claude:search" content="Contest venue guide: pick a building and lab or type a team name, and see a live animated 3D route from the ground-floor main entrance to the dedicated lift, then to the lab on Level 5 (Building 2, AB 2) or Level 12 (Building 1, AC 1). Dark blueprint-style page with three floor models.">
+<style>
+:root{--bg:#0e1726;--panel:#15233a;--line:#2b3e5c;--text:#e6edf6;--mute:#93a4bd;--accent:#4fe0a2;--gold:#f2c14e;color-scheme:dark;--sans:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;--mono:ui-monospace,Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans)}
+#app{max-width:1180px;margin:0 auto;padding:16px 14px 40px}
+h1{margin:0 0 4px;font:600 22px/1.2 var(--sans)}
+.lead{margin:0 0 14px;color:var(--mute);font:400 14px/1.45 var(--sans)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px}
+#q{width:100%;font:400 16px/1 var(--sans);color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;outline:none}
+#q:focus{border-color:var(--accent)}
+.or{margin:12px 2px 8px;color:var(--mute);font:500 12px/1 var(--sans);letter-spacing:.04em;text-transform:uppercase}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg button{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px;font:500 13px/1.3 var(--sans);cursor:pointer;text-align:left}
+.seg button small{display:block;color:var(--mute);font:400 11px/1.3 var(--sans);margin-top:2px}
+.seg button[aria-pressed=true]{border-color:var(--accent);background:rgba(79,224,162,.12)}
+#labs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#labs button{background:none;color:var(--text);border:1px solid var(--line);border-radius:999px;padding:7px 11px;font:500 12px/1 var(--sans);cursor:pointer}
+#labs button[aria-pressed=true]{background:var(--accent);color:#0b1a14;border-color:var(--accent)}
+#list{margin-top:10px;display:grid;gap:6px}
+.item{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer}
+.item:hover,.item:focus{border-color:var(--accent);outline:none}
+.item b{display:block;font:600 14px/1.3 var(--sans)}
+.item small{display:block;margin-top:2px;color:var(--mute);font:400 12px/1.35 var(--sans)}
+.chip{display:inline-block;margin-top:5px;padding:2px 8px;border-radius:999px;background:rgba(79,224,162,.14);color:var(--accent);font:500 11px/1.6 var(--sans)}
+#guide{display:none;position:fixed;inset:0;z-index:10;background:#0e1726}
+#viewer{position:absolute;inset:0}
+#viewer iframe{position:absolute;inset:0;width:100%;height:100%;border:0;visibility:hidden;pointer-events:none;background:#0e1726}
+#viewer iframe.on{visibility:visible;pointer-events:auto}
+#bar{position:absolute;left:10px;right:10px;top:10px;z-index:5;display:flex;gap:10px;align-items:center;padding:8px 10px;background:rgba(14,23,38,.86);border:1px solid var(--line);border-radius:12px;backdrop-filter:blur(6px)}
+#bar div{flex:1;min-width:0}
+#bar b{display:block;font:600 14px/1.3 var(--sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bar small{display:block;color:var(--mute);font:400 12px/1.3 var(--sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bar button{background:none;border:1px solid var(--line);border-radius:8px;color:var(--text);padding:8px 12px;font:500 13px/1 var(--sans);cursor:pointer}
+#cap{position:absolute;left:10px;right:10px;bottom:10px;z-index:5;max-width:640px;margin:0 auto;padding:12px 14px;background:rgba(14,23,38,.9);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(6px)}
+.prog{display:flex;gap:5px;margin-bottom:8px}
+.prog i{flex:1;height:4px;border-radius:2px;background:var(--line)}
+.prog i.on{background:var(--accent)}
+#cap .lv{display:inline-block;padding:2px 9px;border-radius:999px;background:rgba(242,193,78,.15);color:var(--gold);font:600 11px/1.7 var(--sans)}
+#cap h2{margin:6px 0 4px;font:600 16px/1.3 var(--sans)}
+#cap p{margin:0;color:var(--text);font:400 14px/1.5 var(--sans)}
+#cap .big{margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(242,193,78,.12);border:1px solid rgba(242,193,78,.45);color:var(--gold);font:600 14px/1.35 var(--sans)}
+#cap .big span{font-family:var(--mono)}
+.ctl{display:flex;gap:8px;margin-top:10px}
+.ctl button{flex:1;background:none;border:1px solid var(--line);border-radius:10px;color:var(--text);padding:11px;font:500 13px/1 var(--sans);cursor:pointer}
+.ctl button.pri{background:var(--accent);color:#0b1a14;border-color:var(--accent);font-weight:600}
+#lift{position:absolute;inset:0;z-index:8;display:none;flex-direction:column;align-items:center;justify-content:center;background:#0e1726;text-align:center}
+#lift.on{display:flex}
+#lift .box{width:150px;height:190px;border:2px solid var(--line);border-radius:12px;background:linear-gradient(90deg,#1b2b47 48%,#0e1726 48% 52%,#1b2b47 52%);position:relative;overflow:hidden}
+#lift .box::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0e1726 50%,transparent 50%) left/100% 100%;animation:open 2.6s ease-in-out forwards;opacity:.0}
+#lift .fl{font:700 64px/1 var(--mono);color:var(--gold);margin-top:18px}
+#lift .tx{margin-top:8px;color:var(--mute);font:500 15px/1.4 var(--sans)}
+#lift .box .n{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 46px/1 var(--mono);color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="find">
+    <h1>Find your lab</h1>
+    <p class="lead">Type your team or university name, or pick the building and lab. You will see a live 3D route from the main entrance to your lift and then to your lab.</p>
+    <input id="q" type="search" placeholder="Team or university name" autocomplete="off">
+    <div class="or">or choose building and lab (you will be guided straight to the lab)</div>
+    <div class="seg" id="bseg">
+      <button data-b="B1" aria-pressed="false">Building 1 · AC 1<small>Level 12 · Labs 1–10</small></button>
+      <button data-b="B2" aria-pressed="false">Building 2 · AB 2<small>Level 5 · Labs 1–5 and corridor</small></button>
+    </div>
+    <div id="labs"></div>
+    <div id="list"></div>
+  </div>
+  <div id="guide">
+  <div id="viewer"></div>
+  <div id="bar"><div><b id="bt"></b><small id="bs"></small></div><button id="change">Back</button></div>
+  <div id="lift"><div class="box"><div class="n">▲</div></div><div class="fl" id="lfl">1</div><div class="tx" id="ltx"></div></div>
+  <div id="cap"></div>
+</div>
+</div>
+<script src="teams.js"></script>
+<script>
+(function(){
+var UNIS=window.ICPC.U,TEAMS=window.ICPC.T;
+/* the dedicated lifts, counted from the left as you face the lifts from the common space */
+var LIFT={B1:3,B2:2};
+var BLD={B1:{name:'Building 1 (AC 1)',level:12},B2:{name:'Building 2 (AB 2)',level:5}};
+var ORD=['first','second','third','fourth'];
+var NAMES={'B1|1':'CSE Practice Lab','B1|2':'GIS, Remote Sensing & CAD','B1|3':'Database & Web Programming','B1|4':'Robotics, Digital Electronics & Microprocessor','B1|5':'Programming Lab','B1|6':'Software Engineering Lab','B1|7':'Visual Programming Lab','B1|8':'Data Structure & Algorithm','B1|9':'Data Communication & Networking','B1|10':'General Practice Lab'};
+var B1={
+ '5':'Turn right (west) and follow the top passage to its far end. LAB-5 is the last room on your right, past LAB-6.',
+ '6':'Turn right (west) and follow the top passage. LAB-6 is the second room on your right, after the male toilet and the small office.',
+ '1':'Turn right (west) along the passage. LAB-1 is on your left (south side) once you are past the toilet block.',
+ '4':'Turn right (west), then turn left (south) into the long corridor on the west side. LAB-4 is on your right, behind the first door.',
+ '3':'Turn right (west), then turn left (south) down the long west corridor to its south end. LAB-3 is on your right.',
+ '2':'Turn right (west), then turn left (south) down the long west corridor to its south end. LAB-2 is on your left, next to LAB-3.',
+ '7':'Turn left (east) and follow the 10 ft wide east passage. LAB-7 is the first lab on your left (north side).',
+ '8':'Turn left (east) and follow the 10 ft wide east passage. LAB-8 is the second lab on your left (north side), after LAB-7.',
+ '10':'Turn left (east) and follow the 10 ft wide east passage. LAB-10 is the first big lab on your right (south side).',
+ '9':'Turn left (east) and follow the 10 ft wide east passage to its far end. LAB-9 is the last lab on your right (south side).'
+};
+var B2={
+ '1':'Walk straight up the vertical corridor. Lab 1 is the first door on your right.',
+ '3':'Walk straight up the vertical corridor. Lab 3 is the second door on your right, after Lab 1.',
+ '2':'Walk straight up the vertical corridor. Lab 2 is the first door on your left, opposite Lab 1.',
+ '4':'Walk straight up the vertical corridor. Lab 4 is the second door on your left, opposite Lab 3.',
+ '5':'Walk to the end of the vertical corridor and turn right (east). Lab 5 is right beside the junction, on your left (north side).',
+ 'C':'Walk to the end of the vertical corridor. Your seat is along the horizontal corridor, on the north or south side. Look for the PC number on the desk.'
+};
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function bOf(k){return k.split('|')[0];}
+function nOf(k){return k.split('|')[1];}
+function labTitle(k){return bOf(k)==='B1'?'LAB-'+nOf(k)+' '+NAMES[k]:(nOf(k)==='C'?'Corridor':'Lab '+nOf(k));}
+function shortLab(k){return bOf(k)==='B1'?'LAB-'+nOf(k):(nOf(k)==='C'?'Corridor':'Lab '+nOf(k));}
+var ALL=[];
+Object.keys(TEAMS).forEach(function(k){TEAMS[k].forEach(function(r){ALL.push({k:k,pc:r[0],t:r[1],ip:r[2],u:UNIS[r[3]],s:(r[1]+' '+UNIS[r[3]]).toLowerCase()});});});
+ALL.sort(function(a,b){return a.t.toLowerCase()<b.t.toLowerCase()?-1:1;});
+function $(id){return document.getElementById(id);}
+var q=$('q'),list=$('list'),labsEl=$('labs'),shown=[],curB=null,curK=null;
+function item(r,i){return '<div class="item" tabindex="0" data-i="'+i+'"><b>'+esc(r.t)+'</b><small>'+esc(r.u)+'</small><span class="chip">Level '+BLD[bOf(r.k)].level+' · '+esc(shortLab(r.k))+' · PC '+esc(r.pc)+'</span></div>';}
+function showList(arr){shown=arr;list.innerHTML=arr.length?arr.map(item).join(''):'<div class="item"><b>No team found</b><small>Check the spelling, or try the university name.</small></div>';}
+q.addEventListener('input',function(){
+  var v=q.value.trim().toLowerCase();
+  setB(null,true);
+  if(v.length<2){list.innerHTML='';return;}
+  showList(ALL.filter(function(r){return r.s.indexOf(v)>=0;}).slice(0,30));
+});
+function setB(b,keepSearch){
+  curB=b;curK=null;
+  document.querySelectorAll('#bseg button').forEach(function(x){x.setAttribute('aria-pressed',String(x.dataset.b===b));});
+  if(!b){labsEl.innerHTML='';return;}
+  if(!keepSearch){q.value='';list.innerHTML='';}
+  var keys=Object.keys(TEAMS).filter(function(k){return bOf(k)===b;}).sort(function(a,c){var x=nOf(a)==='C'?99:+nOf(a),y=nOf(c)==='C'?99:+nOf(c);return x-y;});
+  labsEl.innerHTML=keys.map(function(k){return '<button data-k="'+k+'" aria-pressed="false">'+esc(shortLab(k))+' · '+TEAMS[k].length+'</button>';}).join('');
+}
+document.querySelectorAll('#bseg button').forEach(function(x){x.addEventListener('click',function(){q.value='';setB(x.dataset.b);list.innerHTML='';});});
+labsEl.addEventListener('click',function(e){
+  var b=e.target.closest('[data-k]');if(!b)return;curK=b.dataset.k;
+  openGuide({k:curK});
+});
+function pick(e){var d=e.target.closest('[data-i]');if(d)openTeam(shown[+d.dataset.i]);}
+list.addEventListener('click',pick);
+list.addEventListener('keydown',function(e){if(e.key==='Enter')pick(e);});
+
+/* ---------- viewer: three floor models in iframes, driven by postMessage ---------- */
+var FR={},ready={},queue={},waiters={},wid=0;
+var SRC={1:'l1.html?embed',5:'l5.html?embed',12:'l12.html?embed'};
+function frameFor(l){
+  if(FR[l])return FR[l];
+  var f=document.createElement('iframe');f.title='Level '+l+' model';f.src=SRC[l];
+  $('viewer').appendChild(f);FR[l]=f;ready[l]=false;queue[l]=[];return f;
+}
+window.addEventListener('message',function(e){
+  var d=e.data;if(!d)return;
+  if(d.cmd==='ready'){Object.keys(FR).forEach(function(l){if(FR[l].contentWindow===e.source){ready[l]=true;queue[l].forEach(function(m){e.source.postMessage(m,'*');});queue[l]=[];}});}
+  if(d.cmd==='done'&&waiters[d.id]){var w=waiters[d.id];delete waiters[d.id];w();}
+});
+function send(l,m){frameFor(l);if(ready[l])FR[l].contentWindow.postMessage(m,'*');else queue[l].push(m);}
+var curLevel=0;
+function showTab(l){curLevel=l;frameFor(l);Object.keys(FR).forEach(function(k){FR[k].classList.toggle('on',+k===l);});}
+function wait(ms){return new Promise(function(r){setTimeout(r,ms);});}
+var FAST=/[?&]fast/.test(location.search);
+function walk(l,m){m.speed=FAST?500:(l===1?12:8);m.hold=l===1?6:14;return new Promise(function(res){var id=++wid;waiters[id]=res;m.id=id;m.cmd='walk';send(l,m);});}
+
+/* ---------- guide ---------- */
+var run=0,cur=null,paused=false,phase=0;
+function caption(i,lvl,title,text,big,done){
+  var h='<div class="prog">'+[0,1,2].map(function(n){return '<i class="'+(n<=i?'on':'')+'"></i>';}).join('')+'</div>';
+  h+='<span class="lv">Level '+lvl+'</span><h2>'+esc(title)+'</h2><p>'+text+'</p>';
+  if(big)h+='<div class="big">'+big+'</div>';
+  h+='<div class="ctl"><button id="pp">'+(paused?'Play':'Pause')+'</button><button id="rp" class="'+(done?'pri':'')+'">Replay</button></div>';
+  $('cap').innerHTML=h;
+  $('pp').onclick=function(){paused=!paused;$('pp').textContent=paused?'Play':'Pause';send(curLevel,{cmd:paused?'pause':'resume'});};
+  $('rp').onclick=function(){play();};
+}
+function ride(from,to,lf){
+  var L=$('lift'),n=to;L.classList.add('on');
+  $('ltx').textContent='Lift '+lf+' · going up to Level '+to;
+  var t0=Date.now(),D=2800;
+  return new Promise(function(res){(function f(){var p=Math.min(1,(Date.now()-t0)/D);$('lfl').textContent=Math.max(from,Math.round(from+(to-from)*p));if(p<1)setTimeout(f,60);else setTimeout(function(){L.classList.remove('on');res();},500);})();});
+}
+async function play(){
+  var my=++run,c=cur,b=bOf(c.k),n=nOf(c.k),Lv=BLD[b].level,lf=LIFT[b];
+  paused=false;
+  // preload target floor so it is ready when the lift arrives
+  frameFor(Lv);
+  send(1,{cmd:'clear'});send(Lv,{cmd:'clear'});
+  showTab(1);
+  caption(0,1,'Enter and go to Lift '+lf,'Walk in through the main entrance on the south front, straight across the open hall to <b>Lift '+lf+'</b>. This lift goes to '+esc(BLD[b].name)+'.','Your lift: Lift '+lf);
+  await walk(1,{lift:lf});if(my!==run)return;
+  await wait(900);if(my!==run)return;
+  await ride(1,Lv,lf);if(my!==run)return;
+  showTab(Lv);
+  var way=b==='B1'?B1[n]:'Step out of the lift and follow the corridor north to the second building (AB 2). '+B2[n];
+  caption(1,Lv,'Walk to '+shortLab(c.k),esc(way),esc(labTitle(c.k)));
+  await wait(700);if(my!==run)return;
+  await walk(Lv,{lift:lf,key:c.k});if(my!==run)return;
+  var end=c.pc?'You have arrived. Your seat is <b>PC '+esc(c.pc)+'</b> in '+esc(labTitle(c.k))+'.':'You have arrived at '+esc(labTitle(c.k))+'. Find your team name and PC number on the list at the door.';
+  caption(2,Lv,c.pc?'Find your PC':'You are here',end,c.pc?'PC <span>'+esc(c.pc)+'</span>'+(c.ip?' · IP <span>'+esc(c.ip)+'</span>':''):'',true);
+}
+function openGuide(o){
+  cur=o;
+  $('bt').textContent=o.t||labTitle(o.k);
+  $('bs').textContent=(o.u?o.u+' · ':'')+'Level '+BLD[bOf(o.k)].level+' · '+shortLab(o.k)+(o.pc?' · PC '+o.pc:'');
+  $('find').style.display='none';$('guide').style.display='block';window.scrollTo(0,0);
+  play();
+}
+function openTeam(r){openGuide(r);}
+$('change').onclick=function(){run++;send(1,{cmd:'stop'});send(5,{cmd:'stop'});send(12,{cmd:'stop'});$('lift').classList.remove('on');$('guide').style.display='none';$('find').style.display='block';};
+})();
+</script>
+</body>
+</html>

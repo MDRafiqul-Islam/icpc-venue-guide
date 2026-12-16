@@ -694,13 +694,13 @@ function showRoute(r,m){
   fitPts(m.zoom?all.slice(-3):all,!!m.zoom);
 }
 
-/* ---------- walk: a figure moves along the route and the camera follows ---------- */
-var WK={on:false,paused:false};
-var walker=(function(){var g=new THREE.Group(),mt=new THREE.MeshBasicMaterial({color:0xf2c14e});
- var b=new THREE.Mesh(new THREE.CylinderGeometry(1,1.2,4,14),mt);b.position.y=2.4;
- var h=new THREE.Mesh(new THREE.SphereGeometry(1.1,14,10),mt);h.position.y=5.3;
- var r=new THREE.Mesh(new THREE.RingGeometry(2.4,3.3,28),new THREE.MeshBasicMaterial({color:0xf2c14e,transparent:true,opacity:.55,side:THREE.DoubleSide}));
- r.rotation.x=-Math.PI/2;r.position.y=0.3;g.add(b,h,r);g.visible=false;g.userData.ring=r;scene.add(g);return g;})();
+/* ---------- walk: first-person (eye height) view along the route, starting inside the lift ---------- */
+var WK={on:false,paused:false},EYE=5.6,FP0={fov:camera.fov,near:camera.near,min:controls.minDistance,maxp:controls.maxPolarAngle};
+var doorMat=new THREE.MeshLambertMaterial({color:0xb9c2cf}),doorL=new THREE.Mesh(new THREE.BoxGeometry(4.3,8.5,0.35),doorMat),doorR=new THREE.Mesh(new THREE.BoxGeometry(4.3,8.5,0.35),doorMat);
+doorL.visible=doorR.visible=false;scene.add(doorL,doorR);
+var cabin=new THREE.Mesh(new THREE.BoxGeometry(9.2,9,0.3),new THREE.MeshLambertMaterial({color:0x6b7686}));cabin.visible=false;scene.add(cabin);
+function fpOn(){camera.fov=78;camera.near=0.3;camera.updateProjectionMatrix();controls.minDistance=0.01;controls.maxPolarAngle=Math.PI;controls.enableZoom=false;}
+function fpOff(){camera.fov=FP0.fov;camera.near=FP0.near;camera.updateProjectionMatrix();controls.minDistance=FP0.min;controls.maxPolarAngle=FP0.maxp;controls.enableZoom=true;doorL.visible=doorR.visible=cabin.visible=false;}
 function posAt(s){
   var c=WK.cum,p=WK.pts,i=1;
   while(i<c.length-1&&c[i]<s)i++;
@@ -709,43 +709,45 @@ function posAt(s){
 }
 function startWalk(r,m){
   clearRoute();r.paths.forEach(addRoute);placeArrows(0);state.route=true;apply();
-  if(r.lift)pillar(mkS,r.lift);if(r.dest)pillar(mkE,r.dest);
+  if(r.dest)pillar(mkE,r.dest);
   var pts=r.paths[0].map(function(q){return new THREE.Vector3(fx(q[0]),0.3,fz(q[1]));});
   var cum=[0];for(var i=1;i<pts.length;i++)cum.push(cum[i-1]+pts[i].distanceTo(pts[i-1]));
-  WK={on:true,paused:false,pts:pts,cum:cum,total:cum[cum.length-1],s:-(m.hold!=null?m.hold:6),h:null,last:performance.now(),speed:m.speed||15,id:m.id,r:r};
-  controls.enabled=false;walker.visible=true;
+  WK={on:true,paused:false,pts:pts,cum:cum,total:cum[cum.length-1],hold:m.hold!=null?m.hold:6,s:0,h:null,last:performance.now(),speed:m.speed||15,id:m.id,r:r,t:0};
+  WK.s=-WK.hold;
+  controls.enabled=false;fpOn();
+  if(r.doorY){var dz=fz(r.doorY),dx=fx(r.lift[0]);doorL.position.set(dx-2.15,4.25,dz);doorR.position.set(dx+2.15,4.25,dz);cabin.position.set(dx,4.5,dz-5.2);doorL.visible=doorR.visible=cabin.visible=true;WK.door={x:dx,z:dz};}
 }
 function endWalk(){
   var r=WK.r,all=[];r.paths.forEach(function(p){p.forEach(function(q){all.push(q);});});
-  WK.on=false;controls.enabled=true;
+  WK.on=false;fpOff();controls.enabled=true;
   fitPts(all.slice(-3),true);
   window.parent.postMessage({cmd:'done',id:WK.id},'*');
 }
+function sm(x){x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);}
 (function loop(){
   requestAnimationFrame(loop);
   var now=performance.now(),dt=Math.min(0.1,(now-(WK.last||now))/1000);WK.last=now;
-  if(walker.visible){var k=1+0.25*Math.sin(now/220);walker.userData.ring.scale.set(k,k,k);}
   if(!WK.on)return;
-  if(!WK.paused)WK.s+=WK.speed*dt;
-  var s=Math.max(0,WK.s),a=posAt(s),b=posAt(Math.min(WK.total,s+14));
+  if(!WK.paused){WK.s+=WK.speed*dt;WK.t+=dt;}
+  if(WK.door){var o=sm((WK.s+WK.hold-WK.hold*0.35)/(WK.hold*0.5));doorL.position.x=WK.door.x-2.15-o*4.4;doorR.position.x=WK.door.x+2.15+o*4.4;}
+  var s=Math.max(0,WK.s),a=posAt(s),b=posAt(Math.min(WK.total,s+16));
   var t=new THREE.Vector3(b.x-a.x,0,b.z-a.z);
-  if(t.length()<0.01)t=WK.h?WK.h.clone():new THREE.Vector3(0,0,-1);
+  if(t.length()<0.01)t=WK.h?WK.h.clone():new THREE.Vector3(0,0,1);
   t.normalize();
-  if(!WK.h){WK.h=t.clone();WK.snap=true;}else WK.h.lerp(t,0.05).normalize();
-  walker.position.copy(a);
-  var want=new THREE.Vector3(a.x-WK.h.x*36,62,a.z-WK.h.z*36),look=new THREE.Vector3(a.x+WK.h.x*10,0,a.z+WK.h.z*10);
-  if(WK.snap){camera.position.copy(want);controls.target.copy(look);WK.snap=false;}
-  else{camera.position.lerp(want,0.07);controls.target.lerp(look,0.12);}
+  if(!WK.h)WK.h=t.clone();else WK.h.lerp(t,0.07).normalize();
+  var bob=WK.s>0?0.14*Math.sin(WK.s*1.7):0;
+  camera.position.set(a.x,EYE+bob,a.z);
+  controls.target.set(a.x+WK.h.x*6,EYE-0.25,a.z+WK.h.z*6);
   controls.update();
   if(WK.s>=WK.total)endWalk();
 })();
 window.addEventListener('message',function(e){
   var m=e.data;if(!m||!m.cmd)return;
-  if(m.cmd==='clear'){clearRoute();WK.on=false;walker.visible=false;controls.enabled=true;}
+  if(m.cmd==='clear'){clearRoute();if(WK.on)fpOff();WK.on=false;controls.enabled=true;}
   else if(m.cmd==='walk'){var rw=buildRoute(m);if(rw)startWalk(rw,m);}
   else if(m.cmd==='pause'){WK.paused=true;}
   else if(m.cmd==='resume'){WK.paused=false;}
-  else if(m.cmd==='stop'){WK.on=false;controls.enabled=true;}
+  else if(m.cmd==='stop'){if(WK.on)fpOff();WK.on=false;controls.enabled=true;}
   else if(m.cmd==='view'){frame(m.v);}
   else if(m.cmd==='route'){var r=buildRoute(m);if(r)showRoute(r,m);}
   else if(m.cmd==='lift'){clearRoute();var r2=buildRoute({lift:m.lift,only:1});if(r2){pillar(mkS,r2.lift);fitPts([r2.lift,[r2.lift[0]+30,r2.lift[1]+90]],true);}}
@@ -755,7 +757,7 @@ function buildRoute(m){
   var A=window.AB2API;if(!A)return null;
   var q=A.q,hw=A.hw,DL=A.DL,cm=(A.UH0+A.UH1)/2,X=[892,972,1176,1256][m.lift-1],ly=716,lf=[X,705];
   if(m.only)return {lift:lf};
-  var path=[[X,690],[X,ly],[A.lx,ly],q(0,0)],n=m.key.split('|')[1],e;
+  var path=[[X,672],[X,ly],[A.lx,ly],q(0,0)],n=m.key.split('|')[1],e;
   if(n==='1')e=[q(0,DL/2),q(hw+9,DL/2)];
   else if(n==='2')e=[q(0,DL/2),q(-hw-9,DL/2)];
   else if(n==='3')e=[q(0,DL*1.5),q(hw+9,DL*1.5)];
@@ -764,7 +766,7 @@ function buildRoute(m){
   else if(n==='C')e=[q(0,cm),q(-14,cm)];
   else return null;
   path=path.concat(e);
-  return {paths:[path],lift:lf,dest:path[path.length-1]};
+  return {paths:[path],lift:lf,doorY:705,dest:path[path.length-1]};
 }
 
 tick();

@@ -162,7 +162,7 @@ var curLevel=0;
 function showTab(l){curLevel=l;frameFor(l);Object.keys(FR).forEach(function(k){FR[k].classList.toggle('on',+k===l);});}
 function wait(ms){return new Promise(function(r){setTimeout(r,ms);});}
 var FAST=/[?&]fast/.test(location.search);
-function walk(l,m){m.speed=FAST?500:(l===1?12:8);m.hold=l===1?6:14;return new Promise(function(res){var id=++wid;waiters[id]=res;m.id=id;m.cmd='walk';send(l,m);});}
+function walk(l,m){m.speed=FAST?500:(l===1?10:9);m.hold=l===1?4:22;return new Promise(function(res){var id=++wid;waiters[id]=res;m.id=id;m.cmd='walk';send(l,m);});}
 
 /* ---------- guide ---------- */
 var run=0,cur=null,paused=false,phase=0;

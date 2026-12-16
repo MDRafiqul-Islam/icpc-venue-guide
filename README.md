@@ -1,4 +1,6 @@
-# ICPC venue guide: live 3D lab finder
+# IUBAT ICPC Lab Mapping
+
+Live 3D lab finder
 
 A static site that guides contest participants from the main entrance to their lab.
 

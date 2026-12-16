@@ -525,11 +525,11 @@ function sm(x){x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);}
   if(!WK.on)return;
   if(!WK.paused){WK.s+=WK.speed*dt;WK.t+=dt;}
   if(WK.door){var o=sm((WK.s+WK.hold-WK.hold*0.35)/(WK.hold*0.5));doorL.position.x=WK.door.x-2.15-o*4.4;doorR.position.x=WK.door.x+2.15+o*4.4;}
-  var s=Math.max(0,WK.s),a=posAt(s),b=posAt(Math.min(WK.total,s+16));
+  var s=Math.max(0,WK.s),a=posAt(s),b=posAt(Math.min(WK.total,s+(s<=0?0.001:7)));
   var t=new THREE.Vector3(b.x-a.x,0,b.z-a.z);
-  if(t.length()<0.01)t=WK.h?WK.h.clone():new THREE.Vector3(0,0,1);
+  if(WK.s<=0||t.length()<0.01){var f0=WK.pts[1].clone().sub(WK.pts[0]);f0.y=0;t=f0.length()>0.01?f0:new THREE.Vector3(0,0,1);}
   t.normalize();
-  if(!WK.h)WK.h=t.clone();else WK.h.lerp(t,0.07).normalize();
+  if(!WK.h)WK.h=t.clone();else WK.h.lerp(t,WK.s<=0?1:0.07).normalize();
   var bob=WK.s>0?0.14*Math.sin(WK.s*1.7):0;
   camera.position.set(a.x,EYE+bob,a.z);
   controls.target.set(a.x+WK.h.x*6,EYE-0.25,a.z+WK.h.z*6);
